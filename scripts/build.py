@@ -579,6 +579,12 @@ def ffmpeg_cache_id(compiler):
     return hashlib.sha256('\n'.join([*sources, compiler, *FFMPEG_FLAGS]).encode()).hexdigest()[:16]
 
 
+def install_sdk_crt(sdk, env):
+    """Replace the release CRT with the pinned one, which knows newer firmware."""
+    src = source('ps5-payload-sdk-crt-source')
+    run(['make', '-C', src/'crt', 'install', 'DESTDIR='+str(sdk)], env=env)
+
+
 def install_ffmpeg(sdk, env):
     """Build the pinned FFmpeg over the sysroot homebrew prefix (cached)."""
     pin, archive = fetch('ffmpeg-source')
@@ -1141,8 +1147,8 @@ def fix_network_reader(text):
     if block.count('ctx->pio = evo_pio_open(') != 1 or block.count('AVFMT_FLAG_CUSTOM_IO') != 1:
         raise RuntimeError('Pinned parallel reader block changed')
     text = text[:start] + '''    /* Six range readers caused HTTP429 storms after provider seeks (#4).
-     * Use FFmpeg's reader: one connection, provider headers, range seeks and
-     * the bounded retry policy below. The custom reader bypassed that policy. */
+- Use FFmpeg's reader: one connection, provider headers, range seeks and
+- the bounded retry policy below. The custom reader bypassed that policy. */
     if (ctx->is_network)
         SIO_BC("P8_01d1_HTTP_READER", "single connection");
 
@@ -1245,7 +1251,7 @@ def title_ui_sources(web, provider):
             proxy_request(fd, req, got, hl, method, path);'''),
         ('    if (s_local_root[0]) {\n        s_check_rc = 1;',
          '''    /* Keep the configured origin as the existing browser-storage key;
-     * packaged Nuvio needs no external host preflight. */
+- packaged Nuvio needs no external host preflight. */
     if (!strcmp(s_hook_profile, "nuvio") || s_local_root[0]) {
         s_check_rc = 1;'''),
     )
@@ -1406,7 +1412,7 @@ def adapt(evo, loopback_diagnostic=False, title_ui=False, auto_bootstrap=False):
     replace_once(app/'core/src/Application.cpp',
                  '        evo_webui_pump();   /* #101: the system browser, when a web UI is open */',
                  '''        /* Nuvio starts once its durable settings are reachable. Existing
-         * EVO code owns browser, playback handoff and shutdown lifetimes. */
+- EVO code owns browser, playback handoff and shutdown lifetimes. */
         static bool nuvio_opened = false;
         if (!nuvio_opened && evo_jailbreak_is_open()) {
             const evo_provider_t *nv = evo_provider_find("nuvio");
@@ -1675,6 +1681,7 @@ def main():
     for p in (sdk/'bin').iterdir():
         if p.is_file():
             p.chmod(p.stat().st_mode | 0o111)
+    install_sdk_crt(sdk, env)
     install_ffmpeg(sdk, env)
     evo = source('evo-player-nuvio-source')
     provide_hui(evo)
@@ -1772,7 +1779,7 @@ def main():
                'helpers': {name: digest(WORK/name) for name in (
                    'control-1.elf', 'control-2.elf', 'control-3.elf', 'control-4.elf', 'control-5.elf',
                    'promote.elf', 'nuvio.elf', 'close.elf')},
-               'source_pins': {k: fetch(k)[0]['sha256'] for k in ('nuvio-tv-source','evo-player-nuvio-source','nuvio-pacbrew','ps5-payload-sdk-prebuilt','nuvio-official-tv-config','ffmpeg-source','ps5-homebrew-ui-source')},
+               'source_pins': {k: fetch(k)[0]['sha256'] for k in ('nuvio-tv-source','evo-player-nuvio-source','nuvio-pacbrew','ps5-payload-sdk-prebuilt','ps5-payload-sdk-crt-source','nuvio-official-tv-config','ffmpeg-source','ps5-homebrew-ui-source')},
                'files': {str(p.relative_to(dist)): digest(p) for p in dist.rglob('*') if p.is_file()}}
     (WORK/'build.json').write_text(json.dumps(receipt, indent=2)+'\n')
     print('Native title:', dist, '\nReceipt:', WORK/'build.json')

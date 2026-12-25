@@ -26,6 +26,20 @@
       ]
     },
     {
+      "id": "ps5-payload-sdk-crt-source",
+      "kind": "source-archive",
+      "role": "Payload CRT only. scripts/build.py builds crt/ and installs it over the v0.43 sysroot for newer firmware support.",
+      "url": "https://codeload.github.com/ps5-payload-dev/sdk/tar.gz/dfcd88c5b30c6afd60a8ee771e46fef23e6a6aa0",
+      "commit": "dfcd88c5b30c6afd60a8ee771e46fef23e6a6aa0",
+      "sha256": "f7c0c8f221c4634355576b4e12d83bda072df0f0614e77147828bc43c6cb1955",
+      "size_bytes": 3388419,
+      "cache_file": "ps5-payload-sdk-crt-source-dfcd88c5b30c.tar.gz",
+      "directory": "sdk-dfcd88c5b30c6afd60a8ee771e46fef23e6a6aa0",
+      "retrieved": "2026-12-25",
+      "license": "GPL-3.0-or-later",
+      "evidence": "[SOURCE-VERIFIED] crt/kernel.c lists firmware 14.23; checksum recorded locally. Not firmware validation."
+    },
+    {
       "id": "nuvio-tv-source",
       "kind": "source-archive",
       "role": "Pinned source patched by scripts/build.py.",
